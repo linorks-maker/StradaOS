@@ -2197,8 +2197,15 @@ public class LiveMapView extends View {
         // salía del centro de la vista y la raya seguía al dedo)
         float carX = cx, carY = cy;
         if ((exploring || backing) && !Double.isNaN(dLat)) { carX = mapX(dLon, fx, cx, ts, n); carY = mapY(dLat, fy, cy, ts, n); }
-        float startX = offRoute ? mapX(r.pts[start * 2 + 1], fx, cx, ts, n) : carX;
-        float startY = offRoute ? mapY(r.pts[start * 2], fy, cy, ts, n) : carY;
+        // con el carro fuera de la ruta (dobló donde no era, o la nueva aún no llega) la raya empieza en el punto de la ruta más
+        // cercano al carro: antes salía del carro y cruzaba en diagonal por encima de las manzanas hasta la ruta
+        float startX = carX, startY = carY;
+        if (offRoute || Nav.curCrossM > 25) {
+            int nx = Math.min(nPts - 1, start + 1);
+            double t = Math.max(0, Math.min(1, Nav.curSegT));
+            startX = mapX(r.pts[start * 2 + 1] + (r.pts[nx * 2 + 1] - r.pts[start * 2 + 1]) * t, fx, cx, ts, n);
+            startY = mapY(r.pts[start * 2] + (r.pts[nx * 2] - r.pts[start * 2]) * t, fy, cy, ts, n);
+        }
         // vista 3D: cada tramo se recorta a lo que se ve (ver clipQuad), con el grosor de la raya de margen
         float rm = routeOut.getStrokeWidth();
         if (offRoute) {
